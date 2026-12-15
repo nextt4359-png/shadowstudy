@@ -1,0 +1,44 @@
+{
+  "pageTitle": "Study Portal",
+  "logoUrl": "preset:brand-logo",
+  "welcomeText": "Welcome to",
+  "brandName": "Study Portal",
+  "tagline": "Education Must Be Free For Everyone",
+  "taglineHighlight": "Free",
+  "showNotifications": true,
+  "whatsappUrl": "",
+  "notifications": [
+    {
+      "id": "welcome-note",
+      "title": "Welcome",
+      "message": "Tap any study app card below to open its portal directly.",
+      "date": "Pinned"
+    }
+  ],
+  "apps": [
+    {
+      "id": "next-topper",
+      "name": "Next Topper",
+      "thumbnail": "preset:next-topper",
+      "url": ""
+    },
+    {
+      "id": "vidyagram",
+      "name": "Vidyagram",
+      "thumbnail": "preset:vidyagram",
+      "url": ""
+    },
+    {
+      "id": "mission-jeet",
+      "name": "Mission Jeet",
+      "thumbnail": "preset:mission-jeet",
+      "url": ""
+    },
+    {
+      "id": "science-and-fun",
+      "name": "S & F",
+      "thumbnail": "preset:sf",
+      "url": ""
+    }
+  ]
+}

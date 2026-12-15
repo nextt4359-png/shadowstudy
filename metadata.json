@@ -1,0 +1,6 @@
+{
+  "name": "Study Bee",
+  "description": "Education Must Be Free For Everyone — Curated learning apps and study resources portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

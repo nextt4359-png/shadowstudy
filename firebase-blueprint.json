@@ -1,0 +1,1268 @@
+{
+  "entities": {
+    "PortalSettings": {
+      "title": "PortalSettings",
+      "description": "Website branding, top logo, hero headings, tagline, and notification visibility settings.",
+      "type": "object",
+      "properties": {
+        "pageTitle": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Browser tab title shown in the top bar."
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 350000,
+          "description": "URL, compressed data URL, or preset ID for the circular top logo."
+        },
+        "welcomeText": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Primary welcome line above the brand title."
+        },
+        "brandName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Main highlighted brand title."
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Subtitle displayed under the brand heading."
+        },
+        "taglineHighlight": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Word or phrase inside the tagline highlighted in gold."
+        },
+        "showNotifications": {
+          "type": "boolean",
+          "description": "Controls visibility of the top-right notifications bell."
+        },
+        "whatsappUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "Target external URL for the NT SERVER 2 banner."
+        },
+        "joinWhatsappChannelUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "Target external URL for the top-left Join WhatsApp Channel button."
+        },
+        "nextTopperExternalEnabled": {
+          "type": "boolean",
+          "description": "When true, clicking Next Topper opens the Admin-configured external URL; when false, opens the integrated Next Topper portal."
+        },
+        "nextTopperExternalUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "External website URL used when Next Topper External Link mode is ON."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last settings update."
+        }
+      },
+      "required": [
+        "pageTitle",
+        "logoUrl",
+        "welcomeText",
+        "brandName",
+        "tagline",
+        "taglineHighlight",
+        "showNotifications",
+        "updatedAt"
+      ]
+    },
+    "PortalApp": {
+      "title": "PortalApp",
+      "description": "Individual study app/course card displayed on the portal grid.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier matching the Firestore document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the app or batch."
+        },
+        "thumbnail": {
+          "type": "string",
+          "maxLength": 350000,
+          "description": "Thumbnail URL, compressed data URL, or preset key."
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "Target external URL opened directly on card click."
+        },
+        "openPwBatches": {
+          "type": "boolean",
+          "description": "When true, clicking this app opens the internal PW Batches page."
+        },
+        "orderIndex": {
+          "type": "number",
+          "description": "Zero-based display sort order."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the app card was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the app card was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "thumbnail",
+        "url",
+        "orderIndex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PortalNotification": {
+      "title": "PortalNotification",
+      "description": "Announcement shown inside the notifications bell popover.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique notification ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Notification heading."
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Notification body text."
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Human-readable date or status label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "message",
+        "date",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PortalBackup": {
+      "title": "PortalBackup",
+      "description": "Point-in-time cloud backup snapshot of portal settings, apps, and notifications.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique backup snapshot ID."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Descriptive label for when the backup was taken."
+        },
+        "appCount": {
+          "type": "number",
+          "description": "Number of apps captured in this backup."
+        },
+        "notificationCount": {
+          "type": "number",
+          "description": "Number of notifications captured in this backup."
+        },
+        "settings": {
+          "type": "object",
+          "description": "Snapshot of PortalSettings fields."
+        },
+        "apps": {
+          "type": "array",
+          "description": "Snapshot list of PortalApp entries."
+        },
+        "notifications": {
+          "type": "array",
+          "description": "Snapshot list of PortalNotification entries."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Admin UID who triggered the backup."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the backup was recorded."
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "appCount",
+        "notificationCount",
+        "settings",
+        "apps",
+        "notifications",
+        "createdBy",
+        "createdAt"
+      ]
+    },
+    "PwBatch": {
+      "title": "PwBatch",
+      "description": "Synced or manually added PW batch metadata.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique batch ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Batch display name."
+        },
+        "byName": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Target student/class subtitle."
+        },
+        "previewImage": {
+          "type": "string",
+          "maxLength": 350000,
+          "description": "Batch banner image URL or compressed thumbnail."
+        },
+        "startDate": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Batch start date."
+        },
+        "endDate": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Batch end date."
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Batch language."
+        },
+        "className": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Class level (e.g. Class 9th, Class 10th)."
+        },
+        "batchCode": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Batch code."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the batch is visible to students."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["api", "manual"],
+          "description": "Origin of the batch entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "byName",
+        "previewImage",
+        "startDate",
+        "endDate",
+        "language",
+        "className",
+        "batchCode",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PwSubject": {
+      "title": "PwSubject",
+      "description": "Subject inside a PW batch.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "batchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "slug": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "fileUrl": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "teacherName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "orderIndex": {
+          "type": "number"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["api", "manual"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "batchId",
+        "subjectId",
+        "name",
+        "slug",
+        "imageUrl",
+        "orderIndex",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PwChapter": {
+      "title": "PwChapter",
+      "description": "Chapter inside a subject of a batch.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "batchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chapterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "orderIndex": {
+          "type": "number"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["api", "manual"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "batchId",
+        "subjectId",
+        "chapterId",
+        "name",
+        "orderIndex",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PwContent": {
+      "title": "PwContent",
+      "description": "Imported or manual video, note, DPP, or resource inside a batch subject.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "batchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "childId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "vid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "contentType": {
+          "type": "string",
+          "enum": ["video", "note", "dpp", "other"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "directUrl": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "streamUrl": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "signedUrl": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "clearKeysJson": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "drmToken": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "signatureExpireAt": {
+          "type": "number"
+        },
+        "chapterId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "chapterName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "durationText": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "lectureOrder": {
+          "type": "number"
+        },
+        "lectureNumber": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "notesUrl": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "notesTitle": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["play_api", "batch_api", "manual"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "batchId",
+        "subjectId",
+        "childId",
+        "vid",
+        "contentType",
+        "title",
+        "url",
+        "directUrl",
+        "streamUrl",
+        "signedUrl",
+        "clearKeysJson",
+        "drmToken",
+        "signatureExpireAt",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VerificationSettings": {
+      "title": "VerificationSettings",
+      "description": "Global verification master switch, default batch protection, and verification expiry duration.",
+      "type": "object",
+      "properties": {
+        "globalEnabled": {
+          "type": "boolean"
+        },
+        "defaultBatchEnabled": {
+          "type": "boolean"
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["globalEnabled", "defaultBatchEnabled", "durationMinutes", "updatedAt"]
+    },
+    "VerificationBatchRule": {
+      "title": "VerificationBatchRule",
+      "description": "Per-batch ON/OFF override for student verification.",
+      "type": "object",
+      "properties": {
+        "batchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["batchId", "enabled", "updatedAt"]
+    },
+    "VerificationCredential": {
+      "title": "VerificationCredential",
+      "description": "Admin-managed verification password (password-only for any student name or bound to a specific student name) with salted scrypt password hash.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authMode": {
+          "type": "string",
+          "enum": ["password_only", "name_and_password"],
+          "description": "Whether any student name can use this password or it requires an exact student name."
+        },
+        "verifierLookupId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic SHA-256 document key inside verification_verifier for fast lookup management."
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "nameLower": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 256
+        },
+        "batchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "batchName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentName",
+        "nameLower",
+        "passwordHash",
+        "batchId",
+        "batchName",
+        "enabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VerificationVerifier": {
+      "title": "VerificationVerifier",
+      "description": "Non-listable SHA-256 keyed verifier record containing only salted password hash and status for backend lookup.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "credId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "batchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 256
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "credId", "batchId", "passwordHash", "enabled", "updatedAt"]
+    },
+    "VerificationScopeRule": {
+      "title": "VerificationScopeRule",
+      "description": "Per-batch, per-subject, or per-content (video/note/DPP) ON/OFF verification rule.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scopeType": {
+          "type": "string",
+          "enum": ["batch", "subject", "content"]
+        },
+        "portal": {
+          "type": "string",
+          "enum": ["pw", "nt", "any"]
+        },
+        "batchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "contentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "contentKind": {
+          "type": "string",
+          "enum": ["batch", "subject", "video", "note", "dpp", "other"]
+        },
+        "targetLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "scopeType",
+        "portal",
+        "batchId",
+        "subjectId",
+        "contentId",
+        "contentKind",
+        "targetLabel",
+        "enabled",
+        "updatedAt"
+      ]
+    },
+    "VerificationSavedStudent": {
+      "title": "VerificationSavedStudent",
+      "description": "Admin-saved student name directory linked with verification history and credentials.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "nameLower": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "lastScopeLabel": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "linkedCredId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentName",
+        "nameLower",
+        "notes",
+        "lastScopeLabel",
+        "linkedCredId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VerificationLog": {
+      "title": "VerificationLog",
+      "description": "Admin-readable verification attempt & expiry audit log including user-entered names and target scope.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "credId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "enteredName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "batchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scopeType": {
+          "type": "string",
+          "enum": ["batch", "subject", "content"]
+        },
+        "subjectId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "contentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "targetLabel": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "enum": ["verified", "failed", "saved"]
+        },
+        "savedByAdmin": {
+          "type": "boolean"
+        },
+        "expiresAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "credId", "batchId", "expiresAtMs", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin user record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the admin."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "description": "Verified email address of the admin."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Granted role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was recorded."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "role",
+        "createdAt"
+      ]
+    },
+    "NtLiveVideo": {
+      "title": "NtLiveVideo",
+      "description": "Admin-selected Next Topper video lecture featured in the Live Section (stores metadata only, never raw stream URLs).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "entityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "thumbnail": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "durationSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "subjectName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAtMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "courseId",
+        "entityId",
+        "title",
+        "thumbnail",
+        "durationSec",
+        "subjectName",
+        "createdAtMs",
+        "enabled",
+        "updatedAt"
+      ]
+    },
+    "NtEntry": {
+      "title": "NtEntry",
+      "description": "Student name entered on any app card and any batch clicked inside portals, saved with server timestamp for Admin viewing.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "nameLower": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "portalTarget": {
+          "type": "string",
+          "enum": ["internal", "external"]
+        },
+        "appName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["app_entry", "batch_click"]
+        },
+        "batchId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "batchTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentName",
+        "nameLower",
+        "portalTarget",
+        "createdAt"
+      ]
+    },
+    "ShadowChatMessage": {
+      "title": "ShadowChatMessage",
+      "description": "Public community problem-chat message visible to all visitors, supporting text, compressed image attachments, Owner glowing posts, and one-step owner clear.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["user", "owner"]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "senderName",
+        "senderRole",
+        "text",
+        "createdAt"
+      ]
+    },
+    "VideoComment": {
+      "title": "VideoComment",
+      "description": "Public per-lecture video comment visible to all visitors inside the video player.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "videoKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "videoTitle": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorRole": {
+          "type": "string",
+          "enum": ["student", "owner"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "videoKey",
+        "authorName",
+        "authorRole",
+        "text",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/portal_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PortalSettings" },
+      "description": "Stores published website settings (main document)."
+    },
+    "/portal_apps/{appId}": {
+      "schema": { "$ref": "#/entities/PortalApp" },
+      "description": "Stores individual published app cards ordered by orderIndex."
+    },
+    "/portal_notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/PortalNotification" },
+      "description": "Stores published announcement notifications."
+    },
+    "/portal_backups/{backupId}": {
+      "schema": { "$ref": "#/entities/PortalBackup" },
+      "description": "Stores admin-only cloud backup snapshots for recovery."
+    },
+    "/pw_batches/{batchId}": {
+      "schema": { "$ref": "#/entities/PwBatch" },
+      "description": "Stores synced and manual PW batches."
+    },
+    "/pw_subjects/{subjectDocId}": {
+      "schema": { "$ref": "#/entities/PwSubject" },
+      "description": "Stores subjects organized under PW batches."
+    },
+    "/pw_chapters/{chapterDocId}": {
+      "schema": { "$ref": "#/entities/PwChapter" },
+      "description": "Stores chapters organized under subjects of a batch."
+    },
+    "/pw_contents/{contentDocId}": {
+      "schema": { "$ref": "#/entities/PwContent" },
+      "description": "Stores deduplicated video, note, and DPP items organized by batchId, subjectId, and chapterId."
+    },
+    "/verification_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/VerificationSettings" },
+      "description": "Global verification master switch and timer duration (main document)."
+    },
+    "/verification_batches/{batchId}": {
+      "schema": { "$ref": "#/entities/VerificationBatchRule" },
+      "description": "Per-batch verification ON/OFF rules."
+    },
+    "/verification_scopes/{scopeDocId}": {
+      "schema": { "$ref": "#/entities/VerificationScopeRule" },
+      "description": "Granular verification ON/OFF rules for specific batches, subjects, videos, notes, or DPPs."
+    },
+    "/verification_credentials/{credId}": {
+      "schema": { "$ref": "#/entities/VerificationCredential" },
+      "description": "Admin-only student verification credential registry with scrypt password hashes."
+    },
+    "/verification_students/{studentId}": {
+      "schema": { "$ref": "#/entities/VerificationSavedStudent" },
+      "description": "Admin-only directory of saved student names linked to verification history."
+    },
+    "/verification_verifier/{lookupId}": {
+      "schema": { "$ref": "#/entities/VerificationVerifier" },
+      "description": "Non-listable SHA-256 keyed verification hash lookup documents."
+    },
+    "/verification_logs/{logId}": {
+      "schema": { "$ref": "#/entities/VerificationLog" },
+      "description": "Admin-readable verification history including user-entered names, status, and expiry."
+    },
+    "/nt_live_videos/{liveDocId}": {
+      "schema": { "$ref": "#/entities/NtLiveVideo" },
+      "description": "Admin-ticked Next Topper Live Section videos (non-secret metadata only)."
+    },
+    "/nt_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/NtEntry" },
+      "description": "Write-only student entry names with timestamp for Next Topper access; Admin-only read and delete."
+    },
+    "/shadow_chat_messages/{msgId}": {
+      "schema": { "$ref": "#/entities/ShadowChatMessage" },
+      "description": "Public chat messages visible to all visitors; visitor create limited to senderRole=user, Owner create and delete restricted to verified admin."
+    },
+    "/video_comments/{commentId}": {
+      "schema": { "$ref": "#/entities/VideoComment" },
+      "description": "Public video lecture comments visible to all viewers; visitor create limited to authorRole=student, Owner create and delete restricted to verified admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Stores verified admin accounts for role-based Firestore access."
+    }
+  }
+}

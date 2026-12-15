@@ -1,0 +1,1203 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'nextt4359@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidPortalSettings(data) {
+      return data.keys().hasAll([
+        'pageTitle',
+        'logoUrl',
+        'welcomeText',
+        'brandName',
+        'tagline',
+        'taglineHighlight',
+        'showNotifications',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'pageTitle',
+        'logoUrl',
+        'welcomeText',
+        'brandName',
+        'tagline',
+        'taglineHighlight',
+        'showNotifications',
+        'whatsappUrl',
+        'joinWhatsappChannelUrl',
+        'nextTopperExternalEnabled',
+        'nextTopperExternalUrl',
+        'updatedAt'
+      ]) &&
+      data.pageTitle is string && data.pageTitle.size() <= 120 &&
+      data.logoUrl is string && data.logoUrl.size() <= 350000 &&
+      data.welcomeText is string && data.welcomeText.size() <= 120 &&
+      data.brandName is string && data.brandName.size() <= 120 &&
+      data.tagline is string && data.tagline.size() <= 240 &&
+      data.taglineHighlight is string && data.taglineHighlight.size() <= 80 &&
+      data.showNotifications is bool &&
+      (!('whatsappUrl' in data) || (data.whatsappUrl is string && data.whatsappUrl.size() <= 2048)) &&
+      (!('joinWhatsappChannelUrl' in data) || (data.joinWhatsappChannelUrl is string && data.joinWhatsappChannelUrl.size() <= 2048)) &&
+      (!('nextTopperExternalEnabled' in data) || data.nextTopperExternalEnabled is bool) &&
+      (!('nextTopperExternalUrl' in data) || (data.nextTopperExternalUrl is string && data.nextTopperExternalUrl.size() <= 2048)) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPortalApp(data, appId) {
+      return data.keys().hasAll([
+        'id',
+        'name',
+        'thumbnail',
+        'url',
+        'orderIndex',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'name',
+        'thumbnail',
+        'url',
+        'openPwBatches',
+        'orderIndex',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.id is string && isValidId(data.id) && data.id == appId &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+      data.thumbnail is string && data.thumbnail.size() <= 350000 &&
+      data.url is string && data.url.size() <= 2048 &&
+      (!('openPwBatches' in data) || data.openPwBatches is bool) &&
+      data.orderIndex is number && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPortalNotification(data, notificationId) {
+      return data.keys().hasAll([
+        'id',
+        'title',
+        'message',
+        'date',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'title',
+        'message',
+        'date',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.id is string && isValidId(data.id) && data.id == notificationId &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+      data.message is string && data.message.size() <= 1000 &&
+      data.date is string && data.date.size() <= 40 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidBackupSettingsMap(s) {
+      return s is map &&
+        s.keys().hasAll([
+          'pageTitle',
+          'logoUrl',
+          'welcomeText',
+          'brandName',
+          'tagline',
+          'taglineHighlight',
+          'showNotifications'
+        ]) &&
+        s.keys().hasOnly([
+          'pageTitle',
+          'logoUrl',
+          'welcomeText',
+          'brandName',
+          'tagline',
+          'taglineHighlight',
+          'showNotifications',
+          'whatsappUrl',
+          'joinWhatsappChannelUrl',
+          'nextTopperExternalEnabled',
+          'nextTopperExternalUrl'
+        ]) &&
+        s.pageTitle is string && s.pageTitle.size() <= 120 &&
+        s.logoUrl is string && s.logoUrl.size() <= 350000 &&
+        s.welcomeText is string && s.welcomeText.size() <= 120 &&
+        s.brandName is string && s.brandName.size() <= 120 &&
+        s.tagline is string && s.tagline.size() <= 240 &&
+        s.taglineHighlight is string && s.taglineHighlight.size() <= 80 &&
+        s.showNotifications is bool &&
+        (!('whatsappUrl' in s) || (s.whatsappUrl is string && s.whatsappUrl.size() <= 2048)) &&
+        (!('joinWhatsappChannelUrl' in s) || (s.joinWhatsappChannelUrl is string && s.joinWhatsappChannelUrl.size() <= 2048)) &&
+        (!('nextTopperExternalEnabled' in s) || s.nextTopperExternalEnabled is bool) &&
+        (!('nextTopperExternalUrl' in s) || (s.nextTopperExternalUrl is string && s.nextTopperExternalUrl.size() <= 2048));
+    }
+
+    function isValidPortalBackup(data, backupId) {
+      return data.keys().hasAll([
+        'id',
+        'label',
+        'appCount',
+        'notificationCount',
+        'settings',
+        'apps',
+        'notifications',
+        'createdBy',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'label',
+        'appCount',
+        'notificationCount',
+        'settings',
+        'apps',
+        'notifications',
+        'createdBy',
+        'createdAt'
+      ]) &&
+      data.id is string && isValidId(data.id) && data.id == backupId &&
+      data.label is string && data.label.size() >= 1 && data.label.size() <= 160 &&
+      data.appCount is number && data.appCount >= 0 && data.appCount <= 100 &&
+      data.notificationCount is number && data.notificationCount >= 0 && data.notificationCount <= 100 &&
+      isValidBackupSettingsMap(data.settings) &&
+      data.apps is list && data.apps.size() <= 100 &&
+      (data.apps.size() == 0 || data.apps[0] is map) &&
+      data.notifications is list && data.notifications.size() <= 100 &&
+      (data.notifications.size() == 0 || data.notifications[0] is map) &&
+      data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+      data.createdBy == request.auth.uid &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidPwBatch(data, batchId) {
+      return data.keys().hasAll([
+        'id',
+        'name',
+        'byName',
+        'previewImage',
+        'startDate',
+        'endDate',
+        'language',
+        'className',
+        'batchCode',
+        'source',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'name',
+        'byName',
+        'previewImage',
+        'startDate',
+        'endDate',
+        'language',
+        'className',
+        'batchCode',
+        'published',
+        'source',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.id is string && isValidId(data.id) && data.id == batchId &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+      data.byName is string && data.byName.size() <= 240 &&
+      data.previewImage is string && data.previewImage.size() <= 350000 &&
+      data.startDate is string && data.startDate.size() <= 60 &&
+      data.endDate is string && data.endDate.size() <= 60 &&
+      data.language is string && data.language.size() <= 60 &&
+      data.className is string && data.className.size() <= 60 &&
+      data.batchCode is string && data.batchCode.size() <= 80 &&
+      (!('published' in data) || data.published is bool) &&
+      data.source is string && data.source in ['api', 'manual'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPwSubject(data, subjectDocId) {
+      return data.keys().hasAll([
+        'id',
+        'batchId',
+        'subjectId',
+        'name',
+        'slug',
+        'imageUrl',
+        'orderIndex',
+        'source',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'batchId',
+        'subjectId',
+        'name',
+        'slug',
+        'imageUrl',
+        'fileUrl',
+        'teacherName',
+        'orderIndex',
+        'published',
+        'source',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.id is string && isValidId(data.id) && data.id == subjectDocId &&
+      data.batchId is string && isValidId(data.batchId) &&
+      data.subjectId is string && isValidId(data.subjectId) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+      data.slug is string && data.slug.size() <= 200 &&
+      data.imageUrl is string && data.imageUrl.size() <= 350000 &&
+      (!('fileUrl' in data) || (data.fileUrl is string && data.fileUrl.size() <= 2048)) &&
+      (!('teacherName' in data) || (data.teacherName is string && data.teacherName.size() <= 200)) &&
+      data.orderIndex is number && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+      (!('published' in data) || data.published is bool) &&
+      data.source is string && data.source in ['api', 'manual'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPwChapter(data, chapterDocId) {
+      return data.keys().hasAll([
+        'id',
+        'batchId',
+        'subjectId',
+        'chapterId',
+        'name',
+        'orderIndex',
+        'source',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'batchId',
+        'subjectId',
+        'chapterId',
+        'name',
+        'orderIndex',
+        'published',
+        'source',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.id is string && isValidId(data.id) && data.id == chapterDocId &&
+      data.batchId is string && isValidId(data.batchId) &&
+      data.subjectId is string && isValidId(data.subjectId) &&
+      data.chapterId is string && isValidId(data.chapterId) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+      data.orderIndex is number && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+      (!('published' in data) || data.published is bool) &&
+      data.source is string && data.source in ['api', 'manual'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPwContent(data, contentDocId) {
+      return data.keys().hasAll([
+        'id',
+        'batchId',
+        'subjectId',
+        'childId',
+        'vid',
+        'contentType',
+        'title',
+        'url',
+        'directUrl',
+        'streamUrl',
+        'signedUrl',
+        'clearKeysJson',
+        'drmToken',
+        'signatureExpireAt',
+        'source',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'batchId',
+        'subjectId',
+        'childId',
+        'vid',
+        'contentType',
+        'title',
+        'url',
+        'directUrl',
+        'streamUrl',
+        'signedUrl',
+        'clearKeysJson',
+        'drmToken',
+        'signatureExpireAt',
+        'chapterId',
+        'chapterName',
+        'thumbnailUrl',
+        'durationText',
+        'lectureOrder',
+        'lectureNumber',
+        'description',
+        'notesUrl',
+        'notesTitle',
+        'published',
+        'locked',
+        'source',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.id is string && isValidId(data.id) && data.id == contentDocId &&
+      data.batchId is string && isValidId(data.batchId) &&
+      data.subjectId is string && isValidId(data.subjectId) &&
+      data.childId is string && data.childId.size() <= 128 &&
+      data.vid is string && data.vid.size() <= 128 &&
+      data.contentType is string && data.contentType in ['video', 'note', 'dpp', 'other'] &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+      data.url is string && data.url.size() <= 4096 &&
+      data.directUrl is string && data.directUrl.size() <= 4096 &&
+      data.streamUrl is string && data.streamUrl.size() <= 4096 &&
+      data.signedUrl is string && data.signedUrl.size() <= 4096 &&
+      data.clearKeysJson is string && data.clearKeysJson.size() <= 2048 &&
+      data.drmToken is string && data.drmToken.size() <= 2048 &&
+      data.signatureExpireAt is number && data.signatureExpireAt >= 0 &&
+      (!('chapterId' in data) || (data.chapterId is string && data.chapterId.size() <= 128)) &&
+      (!('chapterName' in data) || (data.chapterName is string && data.chapterName.size() <= 200)) &&
+      (!('thumbnailUrl' in data) || (data.thumbnailUrl is string && data.thumbnailUrl.size() <= 350000)) &&
+      (!('durationText' in data) || (data.durationText is string && data.durationText.size() <= 40)) &&
+      (!('lectureOrder' in data) || (data.lectureOrder is number && data.lectureOrder >= 0 && data.lectureOrder <= 10000)) &&
+      (!('lectureNumber' in data) || (data.lectureNumber is number && data.lectureNumber >= 0 && data.lectureNumber <= 10000)) &&
+      (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+      (!('notesUrl' in data) || (data.notesUrl is string && data.notesUrl.size() <= 4096)) &&
+      (!('notesTitle' in data) || (data.notesTitle is string && data.notesTitle.size() <= 240)) &&
+      (!('published' in data) || data.published is bool) &&
+      (!('locked' in data) || data.locked is bool) &&
+      data.source is string && data.source in ['play_api', 'batch_api', 'manual'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidVerificationSettings(data) {
+      return data.keys().hasAll([
+        'globalEnabled',
+        'defaultBatchEnabled',
+        'durationMinutes',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'globalEnabled',
+        'defaultBatchEnabled',
+        'durationMinutes',
+        'updatedAt'
+      ]) &&
+      data.globalEnabled is bool &&
+      data.defaultBatchEnabled is bool &&
+      data.durationMinutes is number && data.durationMinutes >= 1 && data.durationMinutes <= 525600 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidVerificationScopeRule(data, scopeDocId) {
+      return data.keys().hasAll([
+        'id',
+        'scopeType',
+        'portal',
+        'batchId',
+        'subjectId',
+        'contentId',
+        'contentKind',
+        'targetLabel',
+        'enabled',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'scopeType',
+        'portal',
+        'batchId',
+        'subjectId',
+        'contentId',
+        'contentKind',
+        'targetLabel',
+        'enabled',
+        'updatedAt'
+      ]) &&
+      data.id is string && isValidId(data.id) && data.id == scopeDocId &&
+      data.scopeType is string && data.scopeType in ['batch', 'subject', 'content'] &&
+      data.portal is string && data.portal in ['pw', 'nt', 'any'] &&
+      data.batchId is string && isValidId(data.batchId) &&
+      data.subjectId is string && data.subjectId.size() <= 128 &&
+      data.contentId is string && data.contentId.size() <= 128 &&
+      data.contentKind is string && data.contentKind in ['batch', 'subject', 'video', 'note', 'dpp', 'other'] &&
+      data.targetLabel is string && data.targetLabel.size() >= 1 && data.targetLabel.size() <= 240 &&
+      data.enabled is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidVerificationSavedStudent(data, studentId) {
+      return data.keys().hasAll([
+        'id',
+        'studentName',
+        'nameLower',
+        'notes',
+        'lastScopeLabel',
+        'linkedCredId',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'studentName',
+        'nameLower',
+        'notes',
+        'lastScopeLabel',
+        'linkedCredId',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.id is string && isValidId(data.id) && data.id == studentId &&
+      data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+      data.nameLower is string && data.nameLower.size() >= 1 && data.nameLower.size() <= 120 &&
+      data.notes is string && data.notes.size() <= 240 &&
+      data.lastScopeLabel is string && data.lastScopeLabel.size() <= 240 &&
+      data.linkedCredId is string && data.linkedCredId.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidVerificationBatchRule(data, batchId) {
+      return data.keys().hasAll(['batchId', 'enabled', 'updatedAt']) &&
+        data.keys().hasOnly(['batchId', 'enabled', 'updatedAt']) &&
+        data.batchId is string && isValidId(data.batchId) && data.batchId == batchId &&
+        data.enabled is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVerificationCredential(data, credId) {
+      return data.keys().hasAll([
+        'id',
+        'studentName',
+        'nameLower',
+        'passwordHash',
+        'batchId',
+        'batchName',
+        'enabled',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'authMode',
+        'verifierLookupId',
+        'studentName',
+        'nameLower',
+        'passwordHash',
+        'batchId',
+        'batchName',
+        'enabled',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.id is string && isValidId(data.id) && data.id == credId &&
+      (!('authMode' in data) || (data.authMode is string && data.authMode in ['password_only', 'name_and_password'])) &&
+      (!('verifierLookupId' in data) || (data.verifierLookupId is string && isValidId(data.verifierLookupId))) &&
+      data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+      data.nameLower is string && data.nameLower.size() >= 1 && data.nameLower.size() <= 120 &&
+      data.passwordHash is string && data.passwordHash.size() >= 20 && data.passwordHash.size() <= 256 &&
+      data.batchId is string && isValidId(data.batchId) &&
+      data.batchName is string && data.batchName.size() >= 1 && data.batchName.size() <= 200 &&
+      data.enabled is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidVerificationVerifier(data, lookupId) {
+      return data.keys().hasAll([
+        'id',
+        'credId',
+        'batchId',
+        'passwordHash',
+        'enabled',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'credId',
+        'batchId',
+        'passwordHash',
+        'enabled',
+        'updatedAt'
+      ]) &&
+      data.id is string && isValidId(data.id) && data.id == lookupId &&
+      data.credId is string && isValidId(data.credId) &&
+      data.batchId is string && isValidId(data.batchId) &&
+      data.passwordHash is string && data.passwordHash.size() >= 20 && data.passwordHash.size() <= 256 &&
+      data.enabled is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidVerificationLog(data, logId) {
+      return data.keys().hasAll(['id', 'credId', 'batchId', 'expiresAtMs', 'createdAt']) &&
+        data.keys().hasOnly([
+          'id',
+          'credId',
+          'enteredName',
+          'batchId',
+          'scopeType',
+          'subjectId',
+          'contentId',
+          'targetLabel',
+          'status',
+          'savedByAdmin',
+          'expiresAtMs',
+          'createdAt'
+        ]) &&
+        data.id is string && isValidId(data.id) && data.id == logId &&
+        data.credId is string && isValidId(data.credId) &&
+        (!('enteredName' in data) || (data.enteredName is string && data.enteredName.size() <= 120)) &&
+        data.batchId is string && isValidId(data.batchId) &&
+        (!('scopeType' in data) || (data.scopeType is string && data.scopeType in ['batch', 'subject', 'content'])) &&
+        (!('subjectId' in data) || (data.subjectId is string && data.subjectId.size() <= 128)) &&
+        (!('contentId' in data) || (data.contentId is string && data.contentId.size() <= 128)) &&
+        (!('targetLabel' in data) || (data.targetLabel is string && data.targetLabel.size() <= 240)) &&
+        (!('status' in data) || (data.status is string && data.status in ['verified', 'failed', 'saved'])) &&
+        (!('savedByAdmin' in data) || data.savedByAdmin is bool) &&
+        data.expiresAtMs is number && data.expiresAtMs >= 0 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminUser(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'createdAt']) &&
+        data.uid is string && isValidId(data.uid) && data.uid == userId &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.role is string && data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNtLiveVideo(data, liveDocId) {
+      return data.keys().hasAll([
+        'id',
+        'courseId',
+        'entityId',
+        'title',
+        'thumbnail',
+        'durationSec',
+        'subjectName',
+        'createdAtMs',
+        'enabled',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'courseId',
+        'entityId',
+        'title',
+        'thumbnail',
+        'durationSec',
+        'subjectName',
+        'createdAtMs',
+        'enabled',
+        'updatedAt'
+      ]) &&
+      data.id is string && isValidId(data.id) && data.id == liveDocId &&
+      data.courseId is string && isValidId(data.courseId) &&
+      data.entityId is string && isValidId(data.entityId) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+      data.thumbnail is string && data.thumbnail.size() <= 350000 &&
+      data.durationSec is number && data.durationSec >= 0 &&
+      data.subjectName is string && data.subjectName.size() <= 120 &&
+      data.createdAtMs is number && data.createdAtMs >= 0 &&
+      data.enabled is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidNtEntry(data, entryId) {
+      return data.keys().hasAll([
+        'id',
+        'studentName',
+        'nameLower',
+        'portalTarget',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'studentName',
+        'nameLower',
+        'portalTarget',
+        'appName',
+        'eventType',
+        'batchId',
+        'batchTitle',
+        'createdAt'
+      ]) &&
+      data.id is string && isValidId(data.id) && data.id == entryId &&
+      data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+      data.nameLower is string && data.nameLower.size() >= 1 && data.nameLower.size() <= 120 &&
+      data.portalTarget in ['internal', 'external'] &&
+      (!('appName' in data) || (data.appName is string && data.appName.size() <= 100)) &&
+      (!('eventType' in data) || (data.eventType in ['app_entry', 'batch_click'])) &&
+      (!('batchId' in data) || (data.batchId is string && data.batchId.size() <= 64)) &&
+      (!('batchTitle' in data) || (data.batchTitle is string && data.batchTitle.size() <= 200)) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidShadowChatMessage(data, msgId) {
+      return data.keys().hasAll([
+        'id',
+        'senderName',
+        'senderRole',
+        'text',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'senderName',
+        'senderRole',
+        'text',
+        'imageUrl',
+        'createdAt'
+      ]) &&
+      data.id is string && isValidId(data.id) && data.id == msgId &&
+      data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+      data.senderRole is string && data.senderRole in ['user', 'owner'] &&
+      data.text is string && data.text.size() <= 2000 &&
+      (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 350000)) &&
+      (data.text.size() > 0 || ('imageUrl' in data && data.imageUrl.size() > 0)) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidVideoComment(data, commentId) {
+      return data.keys().hasAll([
+        'id',
+        'videoKey',
+        'authorName',
+        'authorRole',
+        'text',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'videoKey',
+        'videoTitle',
+        'authorName',
+        'authorRole',
+        'text',
+        'createdAt'
+      ]) &&
+      data.id is string && isValidId(data.id) && data.id == commentId &&
+      data.videoKey is string && isValidId(data.videoKey) &&
+      (!('videoTitle' in data) || (data.videoTitle is string && data.videoTitle.size() <= 240)) &&
+      data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+      data.authorRole is string && data.authorRole in ['student', 'owner'] &&
+      data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+      data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Connection health check path (public read-only, no writes)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Published website settings (public read, admin-only write)
+    match /portal_settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow list: if false;
+      allow create: if isValidId(settingId) && settingId == 'main' &&
+        isAdmin() &&
+        isValidPortalSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && settingId == 'main' &&
+        isAdmin() &&
+        isValidPortalSettings(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'pageTitle',
+          'logoUrl',
+          'welcomeText',
+          'brandName',
+          'tagline',
+          'taglineHighlight',
+          'showNotifications',
+          'whatsappUrl',
+          'joinWhatsappChannelUrl',
+          'nextTopperExternalEnabled',
+          'nextTopperExternalUrl',
+          'updatedAt'
+        ]) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Published app cards (public read/list, admin-only CRUD)
+    match /portal_apps/{appId} {
+      allow get: if isValidId(appId);
+      allow list: if true;
+      allow create: if isValidId(appId) &&
+        isAdmin() &&
+        isValidPortalApp(incoming(), appId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(appId) &&
+        isAdmin() &&
+        isValidPortalApp(incoming(), appId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'thumbnail',
+          'url',
+          'openPwBatches',
+          'orderIndex',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(appId) && isAdmin();
+    }
+
+    // Published notifications (public read/list, admin-only CRUD)
+    match /portal_notifications/{notificationId} {
+      allow get: if isValidId(notificationId);
+      allow list: if true;
+      allow create: if isValidId(notificationId) &&
+        isAdmin() &&
+        isValidPortalNotification(incoming(), notificationId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(notificationId) &&
+        isAdmin() &&
+        isValidPortalNotification(incoming(), notificationId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'message',
+          'date',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(notificationId) && isAdmin();
+    }
+
+    // Cloud backup snapshots (strictly admin-only)
+    match /portal_backups/{backupId} {
+      allow get: if isValidId(backupId) && isAdmin();
+      allow list: if isBootstrappedAdmin() || (isVerifiedUser() && resource.data.createdBy == request.auth.uid);
+      allow create: if isValidId(backupId) &&
+        isAdmin() &&
+        isValidPortalBackup(incoming(), backupId) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(backupId) && isAdmin();
+    }
+
+    // Published PW batches (public read/list, admin-only CRUD)
+    match /pw_batches/{batchId} {
+      allow get: if isValidId(batchId);
+      allow list: if true;
+      allow create: if isValidId(batchId) &&
+        isAdmin() &&
+        isValidPwBatch(incoming(), batchId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(batchId) &&
+        isAdmin() &&
+        isValidPwBatch(incoming(), batchId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'byName',
+          'previewImage',
+          'startDate',
+          'endDate',
+          'language',
+          'className',
+          'batchCode',
+          'published',
+          'source',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(batchId) && isAdmin();
+    }
+
+    // Published PW subjects (public read/list, admin-only CRUD)
+    match /pw_subjects/{subjectDocId} {
+      allow get: if isValidId(subjectDocId);
+      allow list: if true;
+      allow create: if isValidId(subjectDocId) &&
+        isAdmin() &&
+        isValidPwSubject(incoming(), subjectDocId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(subjectDocId) &&
+        isAdmin() &&
+        isValidPwSubject(incoming(), subjectDocId) &&
+        incoming().id == existing().id &&
+        incoming().batchId == existing().batchId &&
+        incoming().subjectId == existing().subjectId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'slug',
+          'imageUrl',
+          'fileUrl',
+          'teacherName',
+          'orderIndex',
+          'published',
+          'source',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(subjectDocId) && isAdmin();
+    }
+
+    // Published PW chapters (public read/list, admin-only CRUD)
+    match /pw_chapters/{chapterDocId} {
+      allow get: if isValidId(chapterDocId);
+      allow list: if true;
+      allow create: if isValidId(chapterDocId) &&
+        isAdmin() &&
+        isValidPwChapter(incoming(), chapterDocId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(chapterDocId) &&
+        isAdmin() &&
+        isValidPwChapter(incoming(), chapterDocId) &&
+        incoming().id == existing().id &&
+        incoming().batchId == existing().batchId &&
+        incoming().subjectId == existing().subjectId &&
+        incoming().chapterId == existing().chapterId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'orderIndex',
+          'published',
+          'source',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(chapterDocId) && isAdmin();
+    }
+
+    // Published PW content items (public read/list, admin-only CRUD)
+    match /pw_contents/{contentDocId} {
+      allow get: if isValidId(contentDocId);
+      allow list: if true;
+      allow create: if isValidId(contentDocId) &&
+        isAdmin() &&
+        isValidPwContent(incoming(), contentDocId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(contentDocId) &&
+        isAdmin() &&
+        isValidPwContent(incoming(), contentDocId) &&
+        incoming().id == existing().id &&
+        incoming().batchId == existing().batchId &&
+        incoming().subjectId == existing().subjectId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'childId',
+          'vid',
+          'contentType',
+          'title',
+          'url',
+          'directUrl',
+          'streamUrl',
+          'signedUrl',
+          'clearKeysJson',
+          'drmToken',
+          'signatureExpireAt',
+          'chapterId',
+          'chapterName',
+          'thumbnailUrl',
+          'durationText',
+          'lectureOrder',
+          'lectureNumber',
+          'description',
+          'notesUrl',
+          'notesTitle',
+          'published',
+          'locked',
+          'source',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(contentDocId) && isAdmin();
+    }
+
+    // Global verification settings (public single-doc read of non-secret flags, admin-only write)
+    match /verification_settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow list: if false;
+      allow create: if isValidId(settingId) && settingId == 'main' &&
+        isAdmin() &&
+        isValidVerificationSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && settingId == 'main' &&
+        isAdmin() &&
+        isValidVerificationSettings(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'globalEnabled',
+          'defaultBatchEnabled',
+          'durationMinutes',
+          'updatedAt'
+        ]) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Per-batch ON/OFF verification rules (public read/list, admin-only write)
+    match /verification_batches/{batchId} {
+      allow get: if isValidId(batchId);
+      allow list: if true;
+      allow create: if isValidId(batchId) &&
+        isAdmin() &&
+        isValidVerificationBatchRule(incoming(), batchId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(batchId) &&
+        isAdmin() &&
+        isValidVerificationBatchRule(incoming(), batchId) &&
+        incoming().batchId == existing().batchId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt']);
+      allow delete: if isValidId(batchId) && isAdmin();
+    }
+
+    // Granular per-batch, per-subject, and per-content (video/note/DPP) verification rules (non-secret ON/OFF state)
+    match /verification_scopes/{scopeDocId} {
+      allow get: if isValidId(scopeDocId);
+      allow list: if true;
+      allow create: if isValidId(scopeDocId) &&
+        isAdmin() &&
+        isValidVerificationScopeRule(incoming(), scopeDocId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(scopeDocId) &&
+        isAdmin() &&
+        isValidVerificationScopeRule(incoming(), scopeDocId) &&
+        incoming().id == existing().id &&
+        incoming().scopeType == existing().scopeType &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'portal',
+          'batchId',
+          'subjectId',
+          'contentId',
+          'contentKind',
+          'targetLabel',
+          'enabled',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(scopeDocId) && isAdmin();
+    }
+
+    // Student verification credential registry (strictly admin-only, never readable by students)
+    match /verification_credentials/{credId} {
+      allow get: if isValidId(credId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(credId) &&
+        isAdmin() &&
+        isValidVerificationCredential(incoming(), credId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(credId) &&
+        isAdmin() &&
+        isValidVerificationCredential(incoming(), credId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'authMode',
+          'verifierLookupId',
+          'studentName',
+          'nameLower',
+          'passwordHash',
+          'batchId',
+          'batchName',
+          'enabled',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(credId) && isAdmin();
+    }
+
+    // Entered & Admin-saved student names directory (write-only create on student submission, admin-only read/manage)
+    match /verification_students/{studentId} {
+      allow get: if isValidId(studentId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(studentId) &&
+        isValidVerificationSavedStudent(incoming(), studentId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(studentId) &&
+        isAdmin() &&
+        isValidVerificationSavedStudent(incoming(), studentId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentName',
+          'nameLower',
+          'notes',
+          'lastScopeLabel',
+          'linkedCredId',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(studentId) && isAdmin();
+    }
+
+    // Non-listable SHA-256 keyed verifier hash lookup (prevents enumeration, admin-only write)
+    match /verification_verifier/{lookupId} {
+      allow get: if isValidId(lookupId);
+      allow list: if false;
+      allow create: if isValidId(lookupId) &&
+        isAdmin() &&
+        isValidVerificationVerifier(incoming(), lookupId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(lookupId) &&
+        isAdmin() &&
+        isValidVerificationVerifier(incoming(), lookupId) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'credId',
+          'batchId',
+          'passwordHash',
+          'enabled',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(lookupId) && isAdmin();
+    }
+
+    // Verification history & entered student name audit receipts (write-only create, admin-only read/manage)
+    match /verification_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) &&
+        isValidVerificationLog(incoming(), logId) &&
+        (!('savedByAdmin' in incoming()) || incoming().savedByAdmin == false) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(logId) &&
+        isAdmin() &&
+        isValidVerificationLog(incoming(), logId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'savedByAdmin',
+          'credId',
+          'expiresAtMs'
+        ]);
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    // Admin-curated Next Topper Live Section videos (non-secret metadata only; public read/list, admin-only write)
+    match /nt_live_videos/{liveDocId} {
+      allow get: if isValidId(liveDocId);
+      allow list: if true;
+      allow create: if isValidId(liveDocId) &&
+        isAdmin() &&
+        isValidNtLiveVideo(incoming(), liveDocId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(liveDocId) &&
+        isAdmin() &&
+        isValidNtLiveVideo(incoming(), liveDocId) &&
+        incoming().id == existing().id &&
+        incoming().courseId == existing().courseId &&
+        incoming().entityId == existing().entityId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'thumbnail',
+          'durationSec',
+          'subjectName',
+          'createdAtMs',
+          'enabled',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(liveDocId) && isAdmin();
+    }
+
+    // Student names recorded upon entering Next Topper (write-only create for visitors, admin-only read & delete)
+    match /nt_entries/{entryId} {
+      allow get: if isValidId(entryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(entryId) &&
+        isValidNtEntry(incoming(), entryId) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    // Public problem-solving chat messages (visible to all visitors; owner posts & deletes restricted to verified admin)
+    match /shadow_chat_messages/{msgId} {
+      allow get: if isValidId(msgId);
+      allow list: if true;
+      allow create: if isValidId(msgId) &&
+        isValidShadowChatMessage(incoming(), msgId) &&
+        incoming().createdAt == request.time &&
+        (incoming().senderRole == 'user' || (incoming().senderRole == 'owner' && isAdmin()));
+      allow update: if false;
+      allow delete: if isValidId(msgId) && isAdmin();
+    }
+
+    // Public video comments inside lectures (visible to all viewers; owner posts & deletes restricted to verified admin)
+    match /video_comments/{commentId} {
+      allow get: if isValidId(commentId);
+      allow list: if true;
+      allow create: if isValidId(commentId) &&
+        isValidVideoComment(incoming(), commentId) &&
+        incoming().createdAt == request.time &&
+        (incoming().authorRole == 'student' || (incoming().authorRole == 'owner' && isAdmin()));
+      allow update: if false;
+      allow delete: if isValidId(commentId) && isAdmin();
+    }
+
+    // Admin registry (strictly admin-only, no self-elevation)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isAdmin();
+      allow list: if isBootstrappedAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(userId) &&
+        isBootstrappedAdmin() &&
+        isValidAdminUser(incoming(), userId) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isBootstrappedAdmin() && userId != request.auth.uid;
+    }
+  }
+}
